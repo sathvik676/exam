@@ -29,7 +29,7 @@ enum SubmissionStatus {
 }
 
 model User {
-  id                 String    @id @default(uuid()) @db.Uuid
+  id                 String    @id @default(uuid())
   role               Role
   rollNumber         String?   @unique
   username           String    @unique // Roll number for students, faculty username for faculty
@@ -55,8 +55,8 @@ model User {
 }
 
 model LoginAudit {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @db.Uuid
+  id        String   @id @default(uuid())
+  userId    String  
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   timestamp DateTime @default(now())
   ipAddress String?
@@ -67,7 +67,7 @@ model LoginAudit {
 }
 
 model Exam {
-  id              String   @id @default(uuid()) @db.Uuid
+  id              String   @id @default(uuid())
   title           String
   description     String?
   semester        String
@@ -76,7 +76,7 @@ model Exam {
   accessPassword  String // Faculty-generated gate password (shown to faculty for copying)
   durationMinutes Int
   isActive        Boolean  @default(true)
-  createdById     String   @db.Uuid
+  createdById     String  
   createdBy       User     @relation("ExamCreator", fields: [createdById], references: [id])
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -89,8 +89,8 @@ model Exam {
 }
 
 model Question {
-  id            String       @id @default(uuid()) @db.Uuid
-  examId        String       @db.Uuid
+  id            String       @id @default(uuid())
+  examId        String      
   exam          Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
   type          QuestionType
   prompt        String       @db.Text
@@ -105,10 +105,10 @@ model Question {
 }
 
 model ExamSubmission {
-  id                String           @id @default(uuid()) @db.Uuid
-  examId            String           @db.Uuid
+  id                String           @id @default(uuid())
+  examId            String          
   exam              Exam             @relation(fields: [examId], references: [id], onDelete: Cascade)
-  studentId         String           @db.Uuid
+  studentId         String          
   student           User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
   correctCount      Int              @default(0)
   wrongCount        Int              @default(0)
@@ -130,10 +130,10 @@ model ExamSubmission {
 }
 
 model StudentAnswer {
-  id           String         @id @default(uuid()) @db.Uuid
-  submissionId String         @db.Uuid
+  id           String         @id @default(uuid())
+  submissionId String        
   submission   ExamSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
-  questionId   String         @db.Uuid
+  questionId   String        
   question     Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
   givenAnswer  String?
   isCorrect    Boolean? // null when awaiting faculty manual review

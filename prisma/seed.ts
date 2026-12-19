@@ -1,7 +1,10 @@
 import { Prisma, PrismaClient, Role, QuestionType } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
-const prisma = new PrismaClient();
+// Seeding uses the DIRECT (non-pooled) connection, like migrations.
+const prisma = new PrismaClient({
+  datasources: { db: { url: process.env.DIRECT_URL || process.env.DATABASE_URL } },
+});
 
 // ---------------------------------------------------------------------------
 // PLACEHOLDER CREDENTIALS — replace these before going live.
