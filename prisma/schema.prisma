@@ -1,0 +1,145 @@
+// College Exam Management System — data model
+// DATABASE_URL  = pooled Neon connection (runtime queries, safe for serverless bursts)
+// DIRECT_URL    = non-pooled Neon connection (migrations & seeding only)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  STUDENT
+  FACULTY
+}
+
+enum QuestionType {
+  MCQ
+  FILL_IN_THE_BLANK
+  SHORT_ANSWER
+}
+
+enum SubmissionStatus {
+  GRADED
+  PENDING_REVIEW
+}
+
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  role               Role
+  rollNumber         String?   @unique
+  username           String    @unique // Roll number for students, faculty username for faculty
+  email              String    @unique
+  name               String
+  passwordHash       String
+  mustChangePassword Boolean   @default(true)
+  department         String
+  section            String
+  semester           String
+  lastLoginAt        DateTime?
+  loginCount         Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  loginAudits  LoginAudit[]
+  createdExams Exam[]           @relation("ExamCreator")
+  submissions  ExamSubmission[]
+
+  @@index([department, section])
+  @@index([role])
+  @@index([department, section, semester])
+}
+
+model LoginAudit {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  timestamp DateTime @default(now())
+  ipAddress String?
+  userAgent String?
+
+  @@index([userId])
+  @@index([timestamp])
+}
+
+model Exam {
+  id              String   @id @default(uuid()) @db.Uuid
+  title           String
+  description     String?
+  semester        String
+  department      String
+  section         String
+  accessPassword  String // Faculty-generated gate password (shown to faculty for copying)
+  durationMinutes Int
+  isActive        Boolean  @default(true)
+  createdById     String   @db.Uuid
+  createdBy       User     @relation("ExamCreator", fields: [createdById], references: [id])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  questions   Question[]
+  submissions ExamSubmission[]
+
+  @@index([department, section, isActive])
+  @@index([createdById])
+}
+
+model Question {
+  id            String       @id @default(uuid()) @db.Uuid
+  examId        String       @db.Uuid
+  exam          Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
+  type          QuestionType
+  prompt        String       @db.Text
+  options       Json? // string[] for MCQ, null otherwise
+  correctAnswer String       @db.Text
+  marks         Int          @default(1)
+  orderIndex    Int
+
+  answers StudentAnswer[]
+
+  @@index([examId])
+}
+
+model ExamSubmission {
+  id                String           @id @default(uuid()) @db.Uuid
+  examId            String           @db.Uuid
+  exam              Exam             @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId         String           @db.Uuid
+  student           User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  correctCount      Int              @default(0)
+  wrongCount        Int              @default(0)
+  notAttemptedCount Int              @default(0)
+  totalMarks        Float            @default(0)
+  maxMarks          Float            @default(0)
+  tabSwitchCount    Int              @default(0)
+  status            SubmissionStatus @default(GRADED)
+  submittedAt       DateTime         @default(now())
+
+  answers StudentAnswer[]
+
+  // CRITICAL: a student can never create two submissions for the same exam,
+  // even on double-click, network retry, or concurrent serverless invocations.
+  @@unique([examId, studentId])
+  @@index([examId, studentId])
+  @@index([studentId])
+  @@index([submittedAt])
+}
+
+model StudentAnswer {
+  id           String         @id @default(uuid()) @db.Uuid
+  submissionId String         @db.Uuid
+  submission   ExamSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  questionId   String         @db.Uuid
+  question     Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  givenAnswer  String?
+  isCorrect    Boolean? // null when awaiting faculty manual review
+  marksAwarded Float          @default(0)
+
+  @@unique([submissionId, questionId])
+  @@index([submissionId])
+  @@index([questionId])
+}
