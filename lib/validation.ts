@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const DEPARTMENTS = ["CSE", "ECE", "EEE", "MECH", "IT"] as const;
-export const SECTIONS = ["A", "B", "C", "D"] as const;
+export const SECTIONS = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
 export const SEMESTERS = ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"] as const;
 
 const department = z.enum(DEPARTMENTS);
